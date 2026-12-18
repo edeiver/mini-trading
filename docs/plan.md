@@ -162,7 +162,7 @@ Not used: TanStack Query, Redux Toolkit, axios, socket.io, chart libraries, expo
 - Manual on every UI step: iPhone SE sim, a large iPhone sim, and a **real Android phone in Expo Go**
 
 ## 7. CI
-`.github/workflows/ci.yml`: step 2 runs `npm ci && npm run check` (app). Step 4b adds a `server` job: `cd server && npm ci && npm test` on Node 20.
+`.github/workflows/ci.yml`: step 2 runs `npm ci && npm run check` (app). Step 4b makes the app job read Node from `.nvmrc` (22) and adds a `server` job: `cd server && npm test` on a Node 20 + 22 matrix (`fail-fast: false`). Step 6 adds `npm ci` to it once `/server` has a lockfile.
 
 ---
 
@@ -173,9 +173,9 @@ Not used: TanStack Query, Redux Toolkit, axios, socket.io, chart libraries, expo
 | 2 | CI (app checks) | `.github/workflows/ci.yml` | CI green on push |
 | 3 | Theme tokens | `src/theme/colors.ts`, `typography.ts`, `tokens.ts`, `index.ts` | Every value traces to the design system or code.html |
 | 4a | Server history | `server/package.json`, `server/src/seed.json`, `history.mjs`, `history.test.mjs` | `npm test` in /server passes on Node 20 |
-| 4b | Isolate server + CI job | root `package.json` (jest ignore /server), `tsconfig.json` (exclude server), `ci.yml` (server job) | `npm run check` green; CI runs both jobs |
+| 4b | Isolate server + CI job | `.nvmrc` (22), `tsconfig.json` (exclude server), `ci.yml` (app job reads `.nvmrc`; server job on Node 20 + 22, fail-fast off). The Jest ignore was done in 4a | `npm run check` green; CI shows `app`, `server (node 20)`, `server (node 22)` |
 | 5 | Server REST | `server/src/http.mjs`, `index.mjs` | `curl` on `/stocks`, `/stocks/AAPL`, `/history?period=1W` returns JSON |
-| 6 | Server ticks | `market.mjs`, `market.test.mjs`, `ws.mjs`, `index.mjs` | A WS client gets ticks only for its symbols |
+| 6 | Server ticks | `market.mjs`, `market.test.mjs`, `ws.mjs`, `index.mjs` | A WS client gets ticks only for its symbols. Review root ESLint on `server/` (Node globals, ignore or own config); add lockfile + `npm ci` to the CI server job |
 | 7 | Fonts + root | install 3 font packages; `src/app/_layout.tsx` | Fonts load behind the splash; SafeAreaProvider |
 | 8 | Money utils | `src/utils/money.ts`, `money.test.ts` | `$1,234.56`, `+1.84%`, `−0.62%`, `$2.96T` tested |
 | 9 | API layer | `src/services/config.ts`, `services/http.ts`, `features/stocks/types.ts`, `api.ts` | Base URL resolves to the LAN IP on the Android phone |
@@ -217,4 +217,5 @@ Subscribe only to visible rows; chart scrubbing and tooltip; live ticks appended
 - The `no-unused-styles` rule may miss themed style factories, so the reviewer has to check.
 - Watchlist hydration: gate on `hasHydrated`.
 - Time: 30 steps. Cut order: dark mode, then the price flash.
+- Root ESLint (Expo config) also lints `server/`. It passes today, but it is reviewed in step 6, when `ws` and Node-specific code arrive.
 
