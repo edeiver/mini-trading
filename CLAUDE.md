@@ -12,6 +12,7 @@ Take-home: a small trading app, built end to end.
 
 Stack: Expo (Expo Router), React Native, TypeScript strict. Runs in Expo Go.
 Mock backend in /server: Node (REST + WebSocket) with simulated prices that behave like the real thing.
+Read docs/brief.md (the original brief) and docs/plan.md before any task.
 
 ## Scope — do not invent requirements
 
