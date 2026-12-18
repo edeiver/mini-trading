@@ -1,0 +1,90 @@
+[
+  {
+    "symbol": "AAPL",
+    "name": "Apple Inc.",
+    "exchange": "NASDAQ",
+    "priceCents": 19428,
+    "prevCloseCents": 19077,
+    "openCents": 19077,
+    "highCents": 19510,
+    "lowCents": 18994,
+    "marketCapCents": 296000000000000
+  },
+  {
+    "symbol": "MSFT",
+    "name": "Microsoft Corp.",
+    "exchange": "NASDAQ",
+    "priceCents": 42850,
+    "prevCloseCents": 42459,
+    "openCents": 42459,
+    "highCents": 43021,
+    "lowCents": 42289,
+    "marketCapCents": 318000000000000
+  },
+  {
+    "symbol": "NVDA",
+    "name": "NVIDIA Corp.",
+    "exchange": "NASDAQ",
+    "priceCents": 13645,
+    "prevCloseCents": 13804,
+    "openCents": 13804,
+    "highCents": 13859,
+    "lowCents": 13590,
+    "marketCapCents": 335000000000000
+  },
+  {
+    "symbol": "AMZN",
+    "name": "Amazon.com Inc.",
+    "exchange": "NASDAQ",
+    "priceCents": 21280,
+    "prevCloseCents": 20800,
+    "openCents": 20800,
+    "highCents": 21365,
+    "lowCents": 20717,
+    "marketCapCents": 224000000000000
+  },
+  {
+    "symbol": "GOOGL",
+    "name": "Alphabet Inc.",
+    "exchange": "NASDAQ",
+    "priceCents": 17612,
+    "prevCloseCents": 17697,
+    "openCents": 17697,
+    "highCents": 17768,
+    "lowCents": 17542,
+    "marketCapCents": 215000000000000
+  },
+  {
+    "symbol": "META",
+    "name": "Meta Platforms Inc.",
+    "exchange": "NASDAQ",
+    "priceCents": 58940,
+    "prevCloseCents": 58565,
+    "openCents": 58565,
+    "highCents": 59176,
+    "lowCents": 58331,
+    "marketCapCents": 149000000000000
+  },
+  {
+    "symbol": "TSLA",
+    "name": "Tesla Inc.",
+    "exchange": "NASDAQ",
+    "priceCents": 24819,
+    "prevCloseCents": 25344,
+    "openCents": 25344,
+    "highCents": 25445,
+    "lowCents": 24720,
+    "marketCapCents": 79700000000000
+  },
+  {
+    "symbol": "BRK.B",
+    "name": "Berkshire Hathaway",
+    "exchange": "NYSE",
+    "priceCents": 45890,
+    "prevCloseCents": 45730,
+    "openCents": 45730,
+    "highCents": 46074,
+    "lowCents": 45547,
+    "marketCapCents": 99000000000000
+  }
+]
