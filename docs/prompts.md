@@ -108,3 +108,26 @@ Note: the rules that stop the AI (ask before installing, ask for my reason befor
     Propose the plan first and wait for my approval.
 
 Note: I rejected the first plan with two review points. The socket must normalize symbols like REST does (`aapl` = `AAPL`), and `ws` needs a small `maxPayload` (1 KB) because it accepts huge messages by default. Both are in the code and tested.
+
+## 5. Fonts and money utils (steps 7 and 8)
+
+    Goal: implement fonts and money utils on the app.
+
+    Read first: CLAUDE.md, docs/plan.md for step 7 and 8, and for the design src/theme/ and docs/design.
+
+    Scope:
+    - Do: load the fonts mentioned in theme, and the entry page must wait until the fonts are loaded. The money format should pass all tests, and show as a text. Also use regex for the format, and each format needs to be validated against 0. Read brief.md if you need more context. Because we are using @expo-google-fonts, check first compatibility and future bugs, like we can't find the font, and give a proposal for the fix. Also create a reusable way to use the font in the styles.
+    - Don't: do not change other files that do not use these steps. Do not install anything for the money format. Don't use Intl.
+
+    Rules:
+    - Use expo hook for the font.
+    - The format should be seen equals on android and ios.
+    - Ask me first before install the fonts from @expo-google-fonts.
+    - Check compatibility for expo go, for the fonts and the format.
+    - One commit per step. Stop after each step for my approval. Max 4 files per step. Never auto mode. Run npm run check before each commit. If a font fails to load, fall back to the system font and do not stay blank.
+
+    Done when: unit tests pass for these money examples: 19428 gives $194.28, 5 gives $0.05, 0 gives $0.00, 100000000 gives $1,000,000.00, and -250 gives -$2.50. The plan explains how I can see the three fonts in Expo Go with a temporary check that I don't commit. If a font fails to load, the app falls back to the system font and does not stay blank. npm run check passes.
+
+    Propose the plan first and wait for my approval.
+
+Note: I approved the plan with three changes. Invalid money input returns `--` instead of throwing, because a throw during render would crash the whole list. The change in % must be computed from price and previous close in one place, with a test (MSFT 42850 vs 42459 gives +0.92%). The Intl-vs-regex choice goes through `log-decision`, and the AI must ask for my reason first.
