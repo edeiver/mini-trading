@@ -70,6 +70,7 @@ Read docs/brief.md (the original brief) and docs/plan.md before any task.
 - If the socket drops after data loaded, keep the last prices and show an "Offline" status. The full error screen is only for a failed first load.
 - Accessibility: touch targets >= 44pt, accessibilityLabel on icon buttons (e.g. the star).
 - Respect safe areas (top and bottom), including the bottom tab bar.
+- Before using a library's types or API, check its installed .d.ts files in node_modules. Don't rely on memory.
 
 ## Decisions
 
