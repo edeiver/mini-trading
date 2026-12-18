@@ -1,0 +1,47 @@
+import type { ViewStyle } from 'react-native';
+
+// Source: mini_trading_design_system.md (spacing, rounded, motion), unless a comment says otherwise.
+
+export const spacing = {
+  gutterXs: 4,
+  gutterSm: 8,
+  gutterMd: 12,
+  gutterLg: 16,
+  gutterXl: 24,
+  section: 32,
+  pageMargin: 12,
+} as const;
+
+export const radius = {
+  sm: 6,
+  default: 8,
+  md: 12,
+  lg: 16,
+  full: 9999,
+} as const;
+
+// Cubic-bezier control points [x1, y1, x2, y2]; spread into Easing.bezier(...easing).
+export type Bezier = readonly [number, number, number, number];
+
+export const motion = {
+  stateChange: { duration: 120, delay: 0, easing: [0, 0, 0.58, 1] }, // CSS `ease-out`
+  surfaceEnter: { duration: 220, delay: 0, easing: [0.2, 0, 0, 1] },
+  surfaceExit: { duration: 150, delay: 0, easing: [0.3, 0, 1, 1] },
+  // Not in the design file: these two values were approved by the project owner.
+  priceFlash: { duration: 600 },
+  skeletonPulse: { duration: 1200 },
+} as const satisfies Record<string, { duration: number; delay?: number; easing?: Bezier }>;
+
+// Fixed sizes read from the code.html references.
+export const sizes = {
+  touchTarget: 44, // star / icon buttons: `w-11 h-11`
+  rowMinHeight: 60, // stock row: `min-h-[60px]`
+  chartHeight: 176, // detail chart: `h-44`
+  logo: 24, // header logo svg: width/height 24
+  headerIcon: 22, // back and star icons (header and rows): `text-[22px]`
+} as const;
+
+// Floating pill tab bar only (`shadow-md` in code.html, Tailwind's default value).
+export const shadow = {
+  floating: '0px 4px 6px -1px rgba(0, 0, 0, 0.1), 0px 2px 4px -2px rgba(0, 0, 0, 0.1)',
+} as const satisfies Record<string, NonNullable<ViewStyle['boxShadow']>>;
