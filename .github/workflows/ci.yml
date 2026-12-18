@@ -46,11 +46,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # No install and no npm cache yet: /server has no dependencies or
-      # lockfile. Step 6 adds `ws`, the lockfile and `npm ci`.
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
 
       - name: Test
         run: npm test

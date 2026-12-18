@@ -42,11 +42,11 @@ Decided with you:
 
 ## 2. Architecture and folders
 ```
-server/                      Node 20+ mock backend, plain ESM .mjs, own package.json (dep: ws)
+server/                      Node 20+ mock backend, plain ESM .mjs, own package.json (deps: express, ws)
   src/seed.json              8 stocks from the screenshot (symbol, name, exchange, prevClose, open, high, low, marketCap)
   src/history.mjs            seeded history per period (pure)
   src/market.mjs             random-walk tick generator (pure)
-  src/http.mjs               REST routes on node:http
+  src/http.mjs               REST routes on Express (`createApp({ stocks, now })`, clock injected)
   src/ws.mjs                 WebSocket: subscribe/unsubscribe, ~1 tick/s per symbol
   src/index.mjs              boot (listens on 0.0.0.0 so the phone can reach it)
 src/
@@ -68,11 +68,12 @@ src/
 ```
 
 ### Mock backend contract
-- `GET /stocks`: `[{ symbol, name, exchange, priceCents, prevCloseCents }]`
+- `GET /stocks`: `{ stocks: [{ symbol, name, exchange, priceCents, prevCloseCents }] }`
 - `GET /stocks/:symbol`: the same, plus `openCents, highCents, lowCents, marketCapCents`
-- `GET /stocks/:symbol/history?period=1D|1W|1M|1Y`: `{ points: [{ t, priceCents }] }`
+- `GET /stocks/:symbol/history?period=1D|1W|1M|1Y`: `{ symbol, period, points: [{ t, priceCents }] }`
+- Errors: `{ error: { code, message } }`. Unknown symbol → 404 `STOCK_NOT_FOUND`; missing or bad `period` → 400 `INVALID_PERIOD`; unknown route → 404 `ROUTE_NOT_FOUND`; malformed request (e.g. bad URL encoding) → 400 `BAD_REQUEST`; anything else → 500 `INTERNAL_ERROR`
 - `WS /ws`: client sends `{type:"subscribe"|"unsubscribe", symbols}`; server sends `{type:"tick", symbol, priceCents, ts}`
-- Bounded random walk in integer cents (never ≤ 0); day high and low follow the ticks; ~300 ms simulated latency on REST
+- Bounded random walk in integer cents (never ≤ 0); day high and low follow the ticks; no artificial latency on REST
 - Run with `cd server && npm install && npm start`. Stopping it shows the real error and Offline states
 
 ### REST hooks (no TanStack Query)
@@ -124,6 +125,7 @@ Display price = live price ?? REST price (`useDisplayPrice(symbol)`).
 | `react-native-svg` | chart | Ships in Expo Go; one dependency; full control to match the design |
 | `@expo/vector-icons` | star, trend line, cloud-off, refresh, back | Works the same on Android and iOS in Expo Go; has every icon the design uses |
 | `@expo-google-fonts/dm-sans`, `/ibm-plex-sans`, `/ibm-plex-mono` | typography tokens | The fonts the design system names; loaded with `expo-font` (already installed) |
+| `express` (only in `/server`, `npm install` there) | mock REST server | Routing, query parsing and a JSON error handler without writing them by hand; Node 20+ compatible |
 | `ws` (only in `/server`, `npm install` there) | mock WebSocket server | Node has no WS server built in; `ws` is the standard, with no dependencies |
 
 Not used: TanStack Query, Redux Toolkit, axios, socket.io, chart libraries, expo-symbols.
@@ -162,7 +164,7 @@ Not used: TanStack Query, Redux Toolkit, axios, socket.io, chart libraries, expo
 - Manual on every UI step: iPhone SE sim, a large iPhone sim, and a **real Android phone in Expo Go**
 
 ## 7. CI
-`.github/workflows/ci.yml`: step 2 runs `npm ci && npm run check` (app). Step 4b makes the app job read Node from `.nvmrc` (22) and adds a `server` job: `cd server && npm test` on a Node 20 + 22 matrix (`fail-fast: false`). Step 6 adds `npm ci` to it once `/server` has a lockfile.
+`.github/workflows/ci.yml`: step 2 runs `npm ci && npm run check` (app). Step 4b makes the app job read Node from `.nvmrc` (22) and adds a `server` job: `cd server && npm test` on a Node 20 + 22 matrix (`fail-fast: false`). Step 5 added the lockfile, so the server job now runs `npm ci` (with the npm cache keyed on `server/package-lock.json`).
 
 ---
 
@@ -174,8 +176,8 @@ Not used: TanStack Query, Redux Toolkit, axios, socket.io, chart libraries, expo
 | 3 | Theme tokens | `src/theme/colors.ts`, `typography.ts`, `tokens.ts`, `index.ts` | Every value traces to the design system or code.html |
 | 4a | Server history | `server/package.json`, `server/src/seed.json`, `history.mjs`, `history.test.mjs` | `npm test` in /server passes on Node 20 |
 | 4b | Isolate server + CI job | `.nvmrc` (22), `tsconfig.json` (exclude server), `ci.yml` (app job reads `.nvmrc`; server job on Node 20 + 22, fail-fast off). The Jest ignore was done in 4a | `npm run check` green; CI shows `app`, `server (node 20)`, `server (node 22)` |
-| 5 | Server REST | `server/src/http.mjs`, `index.mjs` | `curl` on `/stocks`, `/stocks/AAPL`, `/history?period=1W` returns JSON |
-| 6 | Server ticks | `market.mjs`, `market.test.mjs`, `ws.mjs`, `index.mjs` | A WS client gets ticks only for its symbols. Review root ESLint on `server/` (Node globals, ignore or own config); add lockfile + `npm ci` to the CI server job |
+| 5 | Server REST | `server/src/http.mjs`, `index.mjs`, `http.test.mjs` (+ `express`, lockfile, `npm start`, CI `npm ci`) | `curl` on `/stocks`, `/stocks/AAPL`, `/stocks/AAPL/history?period=1W` returns 200 JSON; unknown symbol → 404, bad or missing period → 400, both with `{error:{code,message}}` |
+| 6 | Server ticks | `market.mjs`, `market.test.mjs`, `ws.mjs`, `index.mjs` | A WS client gets ticks only for its symbols. Review root ESLint on `server/` (Node globals, ignore or own config) |
 | 7 | Fonts + root | install 3 font packages; `src/app/_layout.tsx` | Fonts load behind the splash; SafeAreaProvider |
 | 8 | Money utils | `src/utils/money.ts`, `money.test.ts` | `$1,234.56`, `+1.84%`, `−0.62%`, `$2.96T` tested |
 | 9 | API layer | `src/services/config.ts`, `services/http.ts`, `features/stocks/types.ts`, `api.ts` | Base URL resolves to the LAN IP on the Android phone |
