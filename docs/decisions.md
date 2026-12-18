@@ -24,3 +24,9 @@ Each entry: decision → options considered → why → trade-off.
 - **Options considered:** `Intl.NumberFormat`; hand-built with regex; a library such as numeral or dinero.js.
 - **Why:** `Intl` is not available the same way in every React Native version, and I want the text identical on Android and iOS. Regex and integers give the same output everywhere.
 - **Trade-off:** more code and tests to maintain (rounding, negatives, zero, units, invalid input), and only en-US.
+
+## Data fetching: native fetch + a small useRequest hook
+- **Decision:** REST calls use the native `fetch` through `src/services/http.ts`, and a small `useRequest` hook (`src/hooks/useRequest.ts`) gives loading, error, retry and cancellation.
+- **Options considered:** native fetch + `useRequest`; TanStack Query; SWR.
+- **Why:** I only want to use what I can explain and defend. The hook gives the app what it needs (loading, error, retry, cancellation) without adding a library.
+- **Trade-off:** no cache and no automatic refetch. If the app needs them, I have to write them myself (for example a per-period history cache for the chart).
