@@ -29,6 +29,7 @@ Read docs/brief.md (the original brief) and docs/plan.md before any task.
 - Never install, remove or upgrade a package without asking. Add new packages only with `npx expo install`. If any rule blocks a step, stop and ask me instead of working around it.
 - Only libraries that run in Expo Go (no custom native code).
 - Never edit files outside the scope of the approved plan.
+- Work on a feature branch per block of steps (e.g. feat/ci, feat/server, feat/stock-list), never directly on main. When a block is done, I open a PR and merge it after CI passes.
 
 ## Every task plan must include
 
