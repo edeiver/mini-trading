@@ -22,7 +22,7 @@ function hashString(text) {
 }
 
 /** mulberry32 PRNG: returns a function giving floats in [0, 1). */
-function mulberry32(seed) {
+export function mulberry32(seed) {
   let state = seed;
   return () => {
     state = (state + 0x6d2b79f5) | 0;

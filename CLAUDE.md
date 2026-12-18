@@ -71,6 +71,7 @@ Read docs/brief.md (the original brief) and docs/plan.md before any task.
 - Accessibility: touch targets >= 44pt, accessibilityLabel on icon buttons (e.g. the star).
 - Respect safe areas (top and bottom), including the bottom tab bar.
 - Before using a library's types, API or default config, check its installed .d.ts files or defaults in node_modules, including claims made in a plan. Don't rely on memory.
+- Do not edit files with sed; use the edit tool. If a file is not in the approved plan, ask before touching it.
 
 ## Decisions
 
