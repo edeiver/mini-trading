@@ -72,7 +72,7 @@ src/
 - `GET /stocks/:symbol`: the same, plus `openCents, highCents, lowCents, marketCapCents`
 - `GET /stocks/:symbol/history?period=1D|1W|1M|1Y`: `{ symbol, period, points: [{ t, priceCents }] }`
 - Errors: `{ error: { code, message } }`. Unknown symbol → 404 `STOCK_NOT_FOUND`; missing or bad `period` → 400 `INVALID_PERIOD`; unknown route → 404 `ROUTE_NOT_FOUND`; malformed request (e.g. bad URL encoding) → 400 `BAD_REQUEST`; anything else → 500 `INTERNAL_ERROR`
-- `WS /ws`: client sends `{type:"subscribe"|"unsubscribe", symbols}`; server sends `{type:"tick", symbol, priceCents, t}`
+- `WS /ws`: client sends `{type:"subscribe"|"unsubscribe", symbols}`; server sends `{type:"tick", symbol, priceCents, t}`. Symbols are case-insensitive like REST (ticks carry the uppercase symbol). Errors reply `{type:"error", code, message}` (`BAD_JSON`, `BAD_MESSAGE`, `UNKNOWN_SYMBOL`) and keep the socket open. Messages over 1 KB (`maxPayload`) close only that socket (1009)
 - Bounded random walk in integer cents (never ≤ 0); day high and low follow the ticks; no artificial latency on REST
 - Run with `cd server && npm install && npm start`. Stopping it shows the real error and Offline states
 
@@ -177,7 +177,8 @@ Not used: TanStack Query, Redux Toolkit, axios, socket.io, chart libraries, expo
 | 4a | Server history | `server/package.json`, `server/src/seed.json`, `history.mjs`, `history.test.mjs` | `npm test` in /server passes on Node 20 |
 | 4b | Isolate server + CI job | `.nvmrc` (22), `tsconfig.json` (exclude server), `ci.yml` (app job reads `.nvmrc`; server job on Node 20 + 22, fail-fast off). The Jest ignore was done in 4a | `npm run check` green; CI shows `app`, `server (node 20)`, `server (node 22)` |
 | 5 | Server REST | `server/src/http.mjs`, `index.mjs`, `http.test.mjs` (+ `express`, lockfile, `npm start`, CI `npm ci`) | `curl` on `/stocks`, `/stocks/AAPL`, `/stocks/AAPL/history?period=1W` returns 200 JSON; unknown symbol → 404, bad or missing period → 400, both with `{error:{code,message}}` |
-| 6 | Server ticks | `market.mjs`, `market.test.mjs`, `ws.mjs`, `index.mjs` | A WS client gets ticks only for its symbols. Review root ESLint on `server/` (Node globals, ignore or own config) |
+| 6a | Server ticks | `market.mjs`, `market.test.mjs`, `index.mjs` | Simulated prices behave like the real thing; REST shows live prices |
+| 6b | Server WebSocket | `ws.mjs`, `ws.test.mjs`, `index.mjs` (+ `ws`, lockfile) | A WS client gets ticks only for its symbols (case-insensitive), none after unsubscribe; bad JSON or unknown symbol → error message, socket stays open; messages over 1 KB close only that socket. Root ESLint on `server/` reviewed: no change needed |
 | 7 | Fonts + root | install 3 font packages; `src/app/_layout.tsx` | Fonts load behind the splash; SafeAreaProvider |
 | 8 | Money utils | `src/utils/money.ts`, `money.test.ts` | `$1,234.56`, `+1.84%`, `−0.62%`, `$2.96T` tested |
 | 9 | API layer | `src/services/config.ts`, `services/http.ts`, `features/stocks/types.ts`, `api.ts` | Base URL resolves to the LAN IP on the Android phone |

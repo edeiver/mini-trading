@@ -82,3 +82,29 @@ Note: the point of the "Done when" is to see each rule fail, not only pass.
     Propose the plan first and wait for my approval.
 
 Note: the rules that stop the AI (ask before installing, ask for my reason before logging) are the point. The review then caught a malformed URL returning 500, which became a `BAD_REQUEST` 400 with a test.
+
+## 4. Server WebSocket (`WS /ws`)
+
+    Goal: create the WebSocket endpoint WS /ws with the ws library.
+
+    Read first: CLAUDE.md, server/, step 6b in docs/plan.md, docs/brief.md
+
+    Scope:
+    - Do: create the ws endpoint. The client sends subscribe and unsubscribe messages with a list of symbols. The server sends one tick per second per symbol, only to the clients subscribed to that symbol. There is a single timer and it lives in ws.mjs. Date.now() comes from index.mjs.
+    - Don't: implement any other endpoint. Do not change market.mjs or the REST routes.
+
+    Rules:
+    - Ask me before installing. Install only ws, in server/. After installing, run npm audit and tell me, but no audit fix.
+    - Tick shape: { type: 'tick', symbol, priceCents, t }. Errors reply with { type: 'error', code, message }.
+    - A bad JSON message or an unknown symbol must not close the socket or stop the server.
+    - Send only when the socket is open. Detect dead sockets with ping/pong. Clear the timer when the server closes.
+    - Tests use node:test with a real server on port 0 and a ws client.
+    - Review root ESLint on server/ and change its config only if it complains.
+    - Max 4 source files. Never auto mode.
+    - Tell me in the plan how to try it by hand without installing anything extra.
+
+    Done when: a ws client subscribed to AAPL receives about one tick per second for AAPL only, and none after unsubscribe. A bad JSON message or an unknown symbol gets an error message and does not close the socket. npm test in server/ and npm run check at the root pass.
+
+    Propose the plan first and wait for my approval.
+
+Note: I rejected the first plan with two review points. The socket must normalize symbols like REST does (`aapl` = `AAPL`), and `ws` needs a small `maxPayload` (1 KB) because it accepts huge messages by default. Both are in the code and tested.
