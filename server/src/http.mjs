@@ -24,7 +24,7 @@ function parsePeriod(value) {
   throw new ApiError(400, 'INVALID_PERIOD', `Query param "period" is required and must be one of: ${VALID_PERIODS.join(', ')}.`);
 }
 
-export function createApp({ stocks, now }) {
+export function createApp({ stocks, now, market }) {
   const bySymbol = new Map(stocks.map((stock) => [stock.symbol, stock]));
   const app = express();
   app.disable('x-powered-by');
@@ -35,18 +35,23 @@ export function createApp({ stocks, now }) {
     return stock;
   }
 
+  /** The seed stock with the live price, high and low laid over it. */
+  function live(stock) {
+    return { ...stock, ...market.snapshot(stock.symbol) };
+  }
+
   app.get('/stocks', (req, res) => {
-    res.json({ stocks: stocks.map((stock) => pick(stock, LIST_FIELDS)) });
+    res.json({ stocks: stocks.map((stock) => pick(live(stock), LIST_FIELDS)) });
   });
 
   app.get('/stocks/:symbol', (req, res) => {
-    res.json(findStock(req));
+    res.json(live(findStock(req)));
   });
 
   app.get('/stocks/:symbol/history', (req, res) => {
     const stock = findStock(req);
     const period = parsePeriod(req.query.period);
-    const { symbol, priceCents, openCents, lowCents, highCents } = stock;
+    const { symbol, priceCents, openCents, lowCents, highCents } = live(stock);
     const points = buildHistory({ symbol, period, priceCents, openCents, lowCents, highCents, now: now() });
     res.json({ symbol, period, points });
   });

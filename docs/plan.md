@@ -72,7 +72,7 @@ src/
 - `GET /stocks/:symbol`: the same, plus `openCents, highCents, lowCents, marketCapCents`
 - `GET /stocks/:symbol/history?period=1D|1W|1M|1Y`: `{ symbol, period, points: [{ t, priceCents }] }`
 - Errors: `{ error: { code, message } }`. Unknown symbol → 404 `STOCK_NOT_FOUND`; missing or bad `period` → 400 `INVALID_PERIOD`; unknown route → 404 `ROUTE_NOT_FOUND`; malformed request (e.g. bad URL encoding) → 400 `BAD_REQUEST`; anything else → 500 `INTERNAL_ERROR`
-- `WS /ws`: client sends `{type:"subscribe"|"unsubscribe", symbols}`; server sends `{type:"tick", symbol, priceCents, ts}`
+- `WS /ws`: client sends `{type:"subscribe"|"unsubscribe", symbols}`; server sends `{type:"tick", symbol, priceCents, t}`
 - Bounded random walk in integer cents (never ≤ 0); day high and low follow the ticks; no artificial latency on REST
 - Run with `cd server && npm install && npm start`. Stopping it shows the real error and Offline states
 

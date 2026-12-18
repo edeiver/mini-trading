@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
 
-import { PERIODS } from './history.mjs';
+import { mulberry32, PERIODS } from './history.mjs';
 import { createApp } from './http.mjs';
+import { createMarket } from './market.mjs';
 
 const stocks = JSON.parse(readFileSync(new URL('./seed.json', import.meta.url), 'utf8'));
 const NOW = Date.UTC(2026, 11, 18, 21, 0, 0);
@@ -32,7 +33,7 @@ function assertError({ response, body }, status, code) {
 }
 
 before(async () => {
-  server = await listen(createApp({ stocks, now: () => NOW }));
+  server = await listen(createApp({ stocks, now: () => NOW, market: createMarket({ stocks, random: mulberry32(1) }) }));
   base = `http://127.0.0.1:${server.address().port}`;
 });
 
@@ -97,6 +98,45 @@ describe('GET /stocks/:symbol/history', () => {
   });
 });
 
+describe('live prices', () => {
+  let liveServer;
+  let liveBase;
+  let market;
+
+  before(async () => {
+    market = createMarket({ stocks, random: mulberry32(2) });
+    liveServer = await listen(createApp({ stocks, now: () => NOW, market }));
+    liveBase = `http://127.0.0.1:${liveServer.address().port}`;
+  });
+
+  after(() => new Promise((resolve) => liveServer.close(resolve)));
+
+  async function liveGet(path) {
+    const response = await fetch(liveBase + path);
+    return { response, body: await response.json() };
+  }
+
+  it('returns the market price on the list and on the detail', async () => {
+    for (let i = 0; i < 50; i += 1) market.tick(i);
+    const { priceCents, highCents, lowCents } = market.snapshot('AAPL');
+    assert.notEqual(priceCents, aapl.priceCents);
+    const list = await liveGet('/stocks');
+    assert.equal(list.body.stocks.find((stock) => stock.symbol === 'AAPL').priceCents, priceCents);
+    const detail = await liveGet('/stocks/AAPL');
+    assert.deepEqual(detail.body, { ...aapl, priceCents, highCents, lowCents });
+  });
+
+  it('ends every history period on the live price, even after many ticks', async () => {
+    for (let i = 0; i < 5000; i += 1) market.tick(i);
+    const { priceCents } = market.snapshot('AAPL');
+    for (const period of Object.keys(PERIODS)) {
+      const { response, body } = await liveGet(`/stocks/AAPL/history?period=${period}`);
+      assert.equal(response.status, 200);
+      assert.equal(body.points.at(-1).priceCents, priceCents);
+    }
+  });
+});
+
 describe('errors', () => {
   it('returns a JSON 404 for an unknown route', async () => {
     assertError(await get('/nope'), 404, 'ROUTE_NOT_FOUND');
@@ -109,7 +149,7 @@ describe('errors', () => {
 
   it('returns a JSON 500 without leaking the internal message', async () => {
     const broken = [{ ...aapl, priceCents: 0 }];
-    const instance = await listen(createApp({ stocks: broken, now: () => NOW }));
+    const instance = await listen(createApp({ stocks: broken, now: () => NOW, market: createMarket({ stocks: broken, random: mulberry32(1) }) }));
     const originalError = console.error;
     console.error = () => {};
     try {
