@@ -57,3 +57,28 @@ Note: the point of the "Done when" is to see each rule fail, not only pass.
 5. @expo/vector-icons instead of expo-symbols, because I test on a real Android phone.
 6. Price flash moved after the stats grid: core features first.
 7. Open questions answered: sizes from the design files, ~600 ms flash, Syncing only on the first connection and Offline after a drop.
+
+## 3. Server REST API (Express, three routes)
+
+    Goal: create the API endpoints for GET stocks/, stocks/:symbol, /stocks/:symbol/history?period=
+
+    Read first: CLAUDE.md, /server, plan.md step 5, docs/brief.md
+
+    Scope:
+    - Do: the 3 routes. Errors handled gracefully, with a clear error code and message; success responses clear and with the right status code; the list is an object wrapping an array. Give me your comments and how you will resolve it. If there is no start or index file, create or propose one.
+    - Don't: no other API. Max 5 source files; package.json, package-lock.json, ci.yml, plan.md and decisions.md don't count.
+
+    Rules:
+    - Tests with node:test, on Node 20-22.
+    - Use Express. Install it in server/ only after asking me. No other package (ws comes in step 6).
+    - Use the log-decision skill for Express vs plain node:http. Stop and ask me for my reason before writing it.
+    - Listen on 0.0.0.0. Add a start script. Date.now() only at the server edge, never inside history.mjs. No CORS, no WebSocket, no artificial delays.
+    - server/ gets a package-lock.json: update the server CI job to use npm ci, and update plan.md.
+
+    Done when:
+    - A curl for each route returns 200 with the expected JSON; an unknown symbol returns 404 and a bad or missing period returns 400, both with a JSON error (code and message).
+    - npm test in server/ and npm run check at the root pass.
+
+    Propose the plan first and wait for my approval.
+
+Note: the rules that stop the AI (ask before installing, ask for my reason before logging) are the point. The review then caught a malformed URL returning 500, which became a `BAD_REQUEST` 400 with a test.
