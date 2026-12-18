@@ -18,3 +18,9 @@ Each entry: decision → options considered → why → trade-off.
 - **Options considered:** Express; plain `node:http` (no dependencies, but routing, query parsing and error handling written by hand); Fastify.
 - **Why:** Express is the de facto standard, so any reviewer or teammate already knows it, and I have used it in production before. That keeps the server code boring and quick to extend.
 - **Trade-off:** one more dependency (Express and its tree, plus a lockfile) for only three routes. The server is no longer zero-dependency, and CI now runs `npm ci`.
+
+## Money formatting: regex and integers, not Intl
+- **Decision:** prices, percentages and market caps are built by hand in `src/utils/money.ts` (integer math, `padStart`, one regex for thousands). No `Intl` or `toLocaleString`.
+- **Options considered:** `Intl.NumberFormat`; hand-built with regex; a library such as numeral or dinero.js.
+- **Why:** `Intl` is not available the same way in every React Native version, and I want the text identical on Android and iOS. Regex and integers give the same output everywhere.
+- **Trade-off:** more code and tests to maintain (rounding, negatives, zero, units, invalid input), and only en-US.
