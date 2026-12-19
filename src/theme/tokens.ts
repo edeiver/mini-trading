@@ -39,6 +39,8 @@ export const sizes = {
   chartHeight: 176, // detail chart: `h-44`
   logo: 24, // header logo svg: width/height 24
   headerIcon: 22, // back and star icons (header and rows): `text-[22px]`
+  tabIcon: 20, // tab bar icons: `text-[20px]`
+  border: 1, // hairline borders and dividers: Tailwind `border`
 } as const;
 
 // Floating pill tab bar only (`shadow-md` in code.html, Tailwind's default value).
