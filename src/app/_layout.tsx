@@ -14,5 +14,5 @@ export default function RootLayout() {
   }, [ready]);
 
   if (!ready) return null;
-  return <Stack />;
+  return <Stack screenOptions={{ headerShown: false }} />;
 }
