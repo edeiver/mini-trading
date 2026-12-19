@@ -131,3 +131,36 @@ Note: I rejected the first plan with two review points. The socket must normaliz
     Propose the plan first and wait for my approval.
 
 Note: I approved the plan with three changes. Invalid money input returns `--` instead of throwing, because a throw during render would crash the whole list. The change in % must be computed from price and previous close in one place, with a test (MSFT 42850 vs 42459 gives +0.92%). The Intl-vs-regex choice goes through `log-decision`, and the AI must ask for my reason first.
+
+## 6. Tabs, header and stock list (steps 11, 12 and 13)
+
+    Goal: build the tabs, the header and the stock list for the app.
+
+    Read first: CLAUDE.md, docs/design, docs/design/screenshots, docs/plan.md steps 11, 12 and 13. For the UI, src/theme/. For the data, src/hooks/useRequest.ts and src/features/stocks/api.ts.
+
+    Scope:
+    - Do: step 11 is the tab structure with Expo Router, with two bottom tabs like the screenshot. Step 12 is the list header, following the design in docs/design/screenshots. Step 13 is the stock list: use FlatList with keyExtractor, rows wrapped in React.memo, each row showing name, symbol and price with formatPrice. The real data comes from the server: use fetchStocks with useRequest. All theme values, such as colors, come from src/theme. Do not invent any other color.
+    - Don't: invent UI; follow docs/design exactly. Do not build the star (favorite), the % change, the loading, error and empty states, the socket or the stock detail screen. Those belong to later steps.
+
+    Rules:
+    - One commit per step. Stop after each step for my approval.
+    - Max 4 files per step. Ask me before touching any file outside the plan.
+    - Do not use auto mode. Do not install anything without asking me first.
+    - While loading or on error, render an empty list without crashing. The real states come in a later step.
+    - The list needs bottom padding so the tab bar never covers the last row. Mention in the plan how you handle safe areas.
+
+    Done when:
+    - With the server running (cd server && npm start), the list shows the 8 stocks from the server with name, symbol and price formatted by formatPrice (e.g. AAPL $194.28).
+    - The tab bar shows the two tabs from the design, and switching between them works.
+    - The header matches the design screenshot, using only values from src/theme.
+    - On iPhone SE and on a large iPhone: the list scrolls, the last row is not covered by the tab bar, and nothing overlaps the notch or the home indicator.
+    - On my Android phone in Expo Go: the three fonts render correctly and the list loads from the server.
+    - npm run check passes.
+
+    Propose the plan first and wait for my approval.
+
+Note: the plan asked me three questions before I approved it. The logo needed `react-native-svg` earlier than planned, the 20pt tab icon had no token, and step 11 went over 4 files. I approved the install, a new `sizes.tabIcon`, and counting only source files. Things we learned:
+- Read the installed types before writing. `expo-router` marks `Tabs` as deprecated (use `expo-router/js-tabs`), and `tabBar` is called as a plain function, not mounted as a component.
+- A missing token is a question, not a guess. It gave us `sizes.tabIcon` and `sizes.border`, and left the Offline badge for step 21 because the design has no colors for it.
+- The `code-reviewer` caught a real bug in step 13: `getItemLayout` offsets ignored the header, so we dropped it (8 rows gain nothing from it).
+- Anything outside the plan gets asked first: `src/app/_layout.tsx` (`headerShown: false`) was changed with my approval and noted in the commit.
