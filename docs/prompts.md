@@ -200,3 +200,48 @@ Note: I rejected the first plan and approved the second with five changes. Steps
 - Lint (`react-hooks/refs`) rejects `useRef(new Animated.Value(1)).current`; `useState(() => new Animated.Value(1))` passes.
 - Prettier with no config rewrote the quotes to double. Run it with the project style or do not run it.
 - Known gaps we are not fixing now, for the README: the shared page frame is repeated in the route file, the skeleton ignores reduced motion, and `useStocks` has no test.
+
+## 8. Watchlist store and Watchlist screen (steps 17 and 18)
+
+    Goal: implement steps 17 and 18: the watchlist store (the star starts working) and the Watchlist screen.
+
+    Read first: CLAUDE.md, docs/plan.md steps 17 and 18 only, docs/decisions.md, docs/design/screenshots (watchlist and watchlist-empty), src/theme/, src/features/stocks/ (StockList, StockRowView, StarButton, useStocks, MarketsScreen test), src/components/StateMessage.tsx, src/app/(tabs)/.
+
+    Step 17 - Watchlist store:
+    - Create a watchlist store with the symbols the user starred, with toggle and "is starred" logic. Use Zustand and persist it with AsyncStorage so favorites survive an app restart. Propose the store shape in the plan.
+    - Connect the star in the Markets list to the store. Each row must read its own starred state through a per-symbol selector, so toggling one star does not re-render the whole list. Keep the row stateless: it still receives isStarred and onToggleStar by props, and the list passes stable handlers.
+    - Handle the moment before the persisted data is loaded, so favorites do not flash wrong.
+    - Tests: toggle on and off, persistence round trip (mock AsyncStorage), and that a row only re-renders when its own symbol changes.
+    - Use the log-decision skill for the Zustand choice. Stop and ask me for my reason in my own words before writing docs/decisions.md.
+
+    Step 18 - Watchlist screen:
+    - Replace the Watchlist placeholder with the list of starred stocks only, built from the existing stocks request and the store. Same row component and same list card as Markets.
+    - States: loading (same skeleton), error (StateMessage with Retry), empty watchlist (StateMessage, neutral tone, copy from the watchlist-empty screenshot), and list. Plain if-returns.
+    - Unstarring a stock from this screen removes it from the list.
+    - Tests: one per state, plus that unstarring removes the row.
+
+    Don't: no socket, no price store, no stock detail screen, no chart. Do not change the server.
+
+    Rules:
+    - Never install, remove or upgrade a package without asking me first. Add packages only with npx expo install, and tell me which ones you need in the plan.
+    - Do not use sed. If a file is not in the plan, ask me before touching it.
+    - All values come from theme tokens. No loose colors, no literal sizes.
+    - Max 4 source files per step; if you need more, ask me in the plan.
+    - One commit per step, git add on explicit paths, no Co-Authored-By line. Stop after each step for my approval. Never auto mode.
+    - Run npm run check, then the code-reviewer subagent, before asking me to approve each step.
+
+    Done when:
+    - Starring in Markets adds the stock to Watchlist, and unstarring removes it, on both screens.
+    - Favorites are still there after closing and reopening the app.
+    - Watchlist shows the right state in loading, error (server off, Retry works), empty, and list.
+    - No visible flash of wrong star states at startup.
+    - npm run check passes.
+
+    Propose the plan first and wait for my approval.
+
+Note: I rejected the first plan once and approved the second with three changes. If reading AsyncStorage fails, `hydrated` must still become true with an empty list, with its own test. The tests were listed one by one per step. The two packages were approved, with `npx expo install --check` run afterwards (it said "Dependencies are up to date"). The branch was `feat/app-favorites`, not `feat/watchlist` as the prompt said, so I asked and stayed on it. Things we learned:
+- A per-symbol selector (`state.starred[symbol]` returns a boolean) plus `memo` is what keeps a toggle from re-rendering the other rows. A test with a render counter on a mocked `StockRowView` proves it. The row stays stateless, and a small `StockRow` container reads the store, because hooks cannot run inside `renderItem`.
+- The hydration gate: AsyncStorage is async, so the first frame would show every star empty. Both screens show the skeleton until `hydrated` is true. The installed zustand 5.1.0 calls the rehydrate callback on a failed read too (`callback(undefined, error)`), so one `onRehydrateStorage` covers both cases and the skeleton can never get stuck. I read `node_modules` to confirm it, not memory.
+- Resetting a persisted store with `setState` also writes the reset to storage, so the round-trip test put the saved JSON back before rehydrating. The test was wrong, not the store.
+- A choice between a design button and the file limit: the empty screenshot has a "Browse Markets" button, but `StateMessage` hardcodes "Retry", so the button needed a sixth file and navigation. I asked, and the answer was no button (5 files). It is logged in decisions.md and goes to the README list.
+- The `code-reviewer` found no blockers in either step. Left for later: the loading and error branches are repeated in both screens and `withBottomSpace` exists in two files; the test mock types `status` as `string`; the hydration gate is repeated per screen (the stock detail will need it too).

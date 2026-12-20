@@ -36,3 +36,9 @@ Each entry: decision → options considered → why → trade-off.
 - **Options considered:** Zustand; React Context; Redux Toolkit.
 - **Why:** Markets and Watchlist need the same data, the favorites, and a store shares it without passing it through props from one screen to the other. Each row subscribes only to its own symbol, so starring one stock re-renders that row and not the whole list.
 - **Trade-off:** one more dependency for something Context could also do, but Context would re-render more.
+
+## Not done: "Browse Markets" button in the empty watchlist
+- **Decision:** the empty Watchlist shows the icon, title and text only. The "Browse Markets" button from `watchlist-empty.png` is not built. It goes to the README "Not done / next steps" list.
+- **Options considered:** no button (5 files); add the button (6 files: `StateMessage` gets an optional action label and handler, and the screen navigates with expo-router); duplicate the page frame to stay at 4 files.
+- **Why:** `StateMessage` hardcodes its button as "Retry", so the design button needs a change to a shared component plus navigation, and that goes over the 4-source-files-per-step limit. The brief asks for a watchlist with the stars reflected across the app, not for this shortcut, and the Markets tab is one tap away in the tab bar.
+- **Trade-off:** the empty state does not match the screenshot exactly, and a new user has no direct button to go to Markets.
