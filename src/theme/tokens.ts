@@ -40,6 +40,9 @@ export const sizes = {
   logo: 24, // header logo svg: width/height 24
   headerIcon: 22, // back and star icons (header and rows): `text-[22px]`
   tabIcon: 20, // tab bar icons: `text-[20px]`
+  messageIconCircle: 56, // state message icon circle: `w-14 h-14`
+  messageIcon: 28, // icon inside the circle: `text-[28px]`
+  buttonIcon: 18, // icon inside the Retry button: `text-[18px]`
   border: 1, // hairline borders and dividers: Tailwind `border`
 } as const;
 
