@@ -42,3 +42,9 @@ Each entry: decision → options considered → why → trade-off.
 - **Options considered:** no button (5 files); add the button (6 files: `StateMessage` gets an optional action label and handler, and the screen navigates with expo-router); duplicate the page frame to stay at 4 files.
 - **Why:** `StateMessage` hardcodes its button as "Retry", so the design button needs a change to a shared component plus navigation, and that goes over the 4-source-files-per-step limit. The brief asks for a watchlist with the stars reflected across the app, not for this shortcut, and the Markets tab is one tap away in the tab bar.
 - **Trade-off:** the empty state does not match the screenshot exactly, and a new user has no direct button to go to Markets.
+
+## Live prices: one WebSocket for the whole app, with counted subscriptions
+- **Decision:** the app opens a single WebSocket (`src/features/live/socketClient.ts`). Each screen subscribes by symbol, and the client keeps a count of how many rows use each symbol. It tells the server about a symbol when the first row asks for it, and drops it only when the last row leaves.
+- **Options considered:** one socket for the whole app with counted subscriptions; one socket per screen; one socket per symbol.
+- **Why:** one socket per screen costs battery and data, and the server would send the same prices several times. With a count, Markets and Watchlist can show the same symbol at the same time, and the server only hears "I no longer need it" when the last row is gone.
+- **Trade-off:** I have to write and test the counting and the reconnection logic myself (backoff, resubscribing, background handling) instead of getting them from a library.

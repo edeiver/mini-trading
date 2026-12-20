@@ -48,6 +48,16 @@ To learn more about developing your project with Expo, look at the following res
 - [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
 - [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
 
+## Known limits
+
+The full "Not done / next steps" list and the run instructions are written in step 29. Until then, the limits found so far in the live prices:
+
+- The WebSocket transport (`createWebSocketTransport`) has no direct test. The client is tested with a fake transport, and the real one only runs on a device.
+- If the server address is unknown (`hostUri` missing), the socket retries silently and shows Offline, and the cause is not logged.
+- In development, React StrictMode may send a redundant `subscribe` / `unsubscribe` / `subscribe`. It is harmless.
+- `accessibilityLiveRegion` on the connection badge only works on Android, so iOS does not announce the change of state.
+- The offline badge reads "Market feed disconnected" (the label of the design), which does not contain the word "Offline", so Voice Control users who say "Offline" will not match it.
+
 ## Join the community
 
 Join our community of developers creating universal apps.
