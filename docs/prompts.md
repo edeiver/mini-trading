@@ -164,3 +164,39 @@ Note: the plan asked me three questions before I approved it. The logo needed `r
 - A missing token is a question, not a guess. It gave us `sizes.tabIcon` and `sizes.border`, and left the Offline badge for step 21 because the design has no colors for it.
 - The `code-reviewer` caught a real bug in step 13: `getItemLayout` offsets ignored the header, so we dropped it (8 rows gain nothing from it).
 - Anything outside the plan gets asked first: `src/app/_layout.tsx` (`headerShown: false`) was changed with my approval and noted in the commit.
+
+## 7. Star, StateMessage and list states (steps 14, 15 and 16)
+
+    Goal: implement steps 14, 15 and 16: favorites star, the message component, and the list states.
+
+    Read first: CLAUDE.md, docs/design, docs/design/screenshots, docs/plan.md steps 14 to 16 only, src/theme/ (including the theme file), src/utils/money.ts, src/hooks/useRequest.ts and the current list components.
+
+    Scope:
+    - Do (step 14): in the row component inside the FlatList, show the change of the day for each stock. Use changeBasisPoints and formatPercent. Green if it goes up, red if it goes down; the colors come from the theme. Add the star button, with an accessibility label that changes depending on whether the stock is already added or will be removed.
+    - Do (step 15): a reusable StateMessage component with a title, a text and an optional button. The button is shown only if a retry function is passed; otherwise it is not shown.
+    - Do (step 16): the list states. Loading: a skeleton with the skeletonPulse animation. Error: StateMessage with the retry button. Empty: StateMessage without a button. Everything aligned to the stock-list screenshot (.png) in docs/design/screenshots.
+    - Don't: the watchlist store, the socket, the stock detail screen, or anything from later steps.
+
+    Rules:
+    - The star button must not hold its own state. The component receives the states it needs as props and does nothing yet; the real store comes in step 17.
+    - All values come from the theme tokens. No loose colors.
+    - One commit per step. Stop after each step for my approval.
+    - Max 4 files per step. Ask me before touching any file outside the plan.
+    - Do not use auto mode. Do not install anything without asking me first.
+
+    Done when:
+    - Tests cover the color and sign of the change, and the state of each screen.
+    - Each state looks right in the simulator.
+    - With the server turned off the error state shows, and Retry works when it is back on (already tested by hand).
+    - npm run check passes.
+
+    Propose the plan first and wait for my approval.
+
+Note: I rejected the first plan and approved the second with five changes. Steps 14 and 16 keep five files (already approved). The skeleton tokens move to step 16, where they are used. `PrimaryButton` and `StarButton` take their minimum size from `sizes.touchTarget`, with no literal numbers. The error state passes `announce` to `StateMessage` (`aria-live` polite) and a test asserts it. The empty copy was approved as proposed. Before step 16 I also asked for one shared pulse (a single loop) instead of one loop per block, and a Retry test (error, then loading, then list). Things we learned:
+- A missing value is a question. The skeleton pulse needs a low opacity of 0.5 (Tailwind's `animate-pulse`), and no token had it. I approved `opacity.skeletonPulseLow` in `tokens.ts`.
+- Files in `src/app` are routes, so the Markets screen test lives in `src/features/stocks`.
+- Check the installed code, not memory: React Native maps `aria-live` to the native live region, and the `code-reviewer` caught that the empty state needs a neutral icon circle, not the red error one (`watchlist-empty.png`).
+- The `code-reviewer` found 35 separate `Animated.loop` calls in the first skeleton. One shared value for the whole list keeps the blocks in phase.
+- Lint (`react-hooks/refs`) rejects `useRef(new Animated.Value(1)).current`; `useState(() => new Animated.Value(1))` passes.
+- Prettier with no config rewrote the quotes to double. Run it with the project style or do not run it.
+- Known gaps we are not fixing now, for the README: the shared page frame is repeated in the route file, the skeleton ignores reduced motion, and `useStocks` has no test.
