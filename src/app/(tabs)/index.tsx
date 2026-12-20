@@ -8,6 +8,7 @@ import { StateMessage } from '../../components/StateMessage';
 import { StockList } from '../../features/stocks/StockList';
 import { StockListSkeleton } from '../../features/stocks/StockListSkeleton';
 import { useStocks } from '../../features/stocks/useStocks';
+import { useWatchlistHydrated } from '../../features/watchlist/watchlistStore';
 import { makeStyles, useThemedStyles } from '../../theme';
 
 const createStyles = makeStyles(({ colors, spacing }) => ({
@@ -41,9 +42,11 @@ function StatePage({ meta, children }: { meta: string; children: ReactNode }) {
 
 export default function Markets() {
   const { status, stocks, retry } = useStocks();
+  const hydrated = useWatchlistHydrated();
   const handleRetry = useCallback(() => retry(), [retry]);
 
-  if (status === 'loading') {
+  // Wait for the saved stars too, so no row shows a wrong star.
+  if (status === 'loading' || !hydrated) {
     return (
       <StatePage meta="Loading prices">
         <StockListSkeleton />

@@ -30,3 +30,9 @@ Each entry: decision → options considered → why → trade-off.
 - **Options considered:** native fetch + `useRequest`; TanStack Query; SWR.
 - **Why:** I only want to use what I can explain and defend. The hook gives the app what it needs (loading, error, retry, cancellation) without adding a library.
 - **Trade-off:** no cache and no automatic refetch. If the app needs them, I have to write them myself (for example a per-period history cache for the chart).
+
+## Client state: Zustand for the watchlist (and later live prices)
+- **Decision:** the starred symbols live in a Zustand store (`src/features/watchlist/watchlistStore.ts`), saved with the `persist` middleware on AsyncStorage.
+- **Options considered:** Zustand; React Context; Redux Toolkit.
+- **Why:** Markets and Watchlist need the same data, the favorites, and a store shares it without passing it through props from one screen to the other. Each row subscribes only to its own symbol, so starring one stock re-renders that row and not the whole list.
+- **Trade-off:** one more dependency for something Context could also do, but Context would re-render more.

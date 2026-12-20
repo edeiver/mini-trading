@@ -4,12 +4,16 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useCallback, useState } from 'react';
 
 import Markets from '../../app/(tabs)/index';
+import { useWatchlistStore } from '../watchlist/watchlistStore';
 import type { StockSummary } from './types';
 
 const mockUseStocks = jest.fn<() => { status: string; stocks: StockSummary[]; retry: () => void }>();
 
 jest.mock('./useStocks', () => ({ useStocks: () => mockUseStocks() }));
 jest.mock('../../components/FloatingTabBar', () => ({ useTabBarSpace: () => 0 }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 
 const apple: StockSummary = {
   symbol: 'AAPL',
@@ -26,6 +30,25 @@ const show = (status: string, stocks: StockSummary[] = []) =>
 describe('Markets screen states', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    useWatchlistStore.setState({ starred: {}, hydrated: true });
+  });
+
+  it('shows the skeleton until the saved stars are read', async () => {
+    useWatchlistStore.setState({ hydrated: false });
+    show('success', [apple]);
+    await render(<Markets />);
+    expect(screen.getByLabelText('Loading stocks')).toBeOnTheScreen();
+    expect(screen.queryByText('AAPL')).not.toBeOnTheScreen();
+
+    await act(async () => useWatchlistStore.setState({ hydrated: true }));
+    expect(screen.getByText('AAPL')).toBeOnTheScreen();
+  });
+
+  it('flips the star when it is pressed', async () => {
+    show('success', [apple]);
+    await render(<Markets />);
+    await fireEvent.press(screen.getByLabelText('Add AAPL to watchlist'));
+    expect(screen.getByLabelText('Remove AAPL from watchlist')).toBeOnTheScreen();
   });
 
   it('shows the skeleton while loading', async () => {
