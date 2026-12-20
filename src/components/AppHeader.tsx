@@ -4,6 +4,7 @@ import { Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
+import { useConnectionStatus } from '../features/live/priceStore';
 import { makeStyles, sizes, useTheme, useThemedStyles } from '../theme';
 import { StatusBadge } from './StatusBadge';
 
@@ -47,6 +48,7 @@ export function AppHeader() {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { top } = useSafeAreaInsets();
+  const status = useConnectionStatus();
   const inset = useMemo(() => belowTopInset(top), [top]);
 
   return (
@@ -58,7 +60,7 @@ export function AppHeader() {
             Mini Trading
           </Text>
         </View>
-        <StatusBadge status="syncing" />
+        <StatusBadge status={status} />
       </View>
     </View>
   );
