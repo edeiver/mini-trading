@@ -5,9 +5,17 @@ import { Text, View } from 'react-native';
 
 import { makeStyles, sizes, useThemedStyles } from '../../theme';
 import { formatPrice } from '../../utils/money';
+import { PriceChange } from './PriceChange';
+import { StarButton } from './StarButton';
 import type { StockSummary } from './types';
 
-type StockRowViewProps = { stock: StockSummary; isFirst: boolean; isLast: boolean };
+type StockRowViewProps = {
+  stock: StockSummary;
+  isFirst: boolean;
+  isLast: boolean;
+  isStarred: boolean;
+  onToggleStar: (symbol: string) => void;
+};
 
 const createStyles = makeStyles(({ colors, typography, tabularNums, spacing, radius }) => ({
   row: {
@@ -34,10 +42,17 @@ const createStyles = makeStyles(({ colors, typography, tabularNums, spacing, rad
   info: { flex: 1, minWidth: 0 },
   symbol: { ...typography.monoMd, color: colors.onSurface },
   name: { ...typography.bodySm, color: colors.onSurfaceVariant },
-  price: { ...typography.monoMd, ...tabularNums, color: colors.onSurface, textAlign: 'right', flexShrink: 0 },
+  quote: { alignItems: 'flex-end', flexShrink: 0 },
+  price: { ...typography.monoMd, ...tabularNums, color: colors.onSurface, textAlign: 'right' },
 }));
 
-export const StockRowView = memo(function StockRowView({ stock, isFirst, isLast }: StockRowViewProps) {
+export const StockRowView = memo(function StockRowView({
+  stock,
+  isFirst,
+  isLast,
+  isStarred,
+  onToggleStar,
+}: StockRowViewProps) {
   const styles = useThemedStyles(createStyles);
 
   return (
@@ -48,7 +63,11 @@ export const StockRowView = memo(function StockRowView({ stock, isFirst, isLast 
           {stock.name}
         </Text>
       </View>
-      <Text style={styles.price}>{formatPrice(stock.priceCents)}</Text>
+      <View style={styles.quote}>
+        <Text style={styles.price}>{formatPrice(stock.priceCents)}</Text>
+        <PriceChange priceCents={stock.priceCents} prevCloseCents={stock.prevCloseCents} />
+      </View>
+      <StarButton symbol={stock.symbol} isStarred={isStarred} onToggle={onToggleStar} />
     </View>
   );
 });
