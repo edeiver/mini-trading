@@ -9,7 +9,7 @@ import { useToggleStar } from '../watchlist/watchlistStore';
 import { StockRow } from './StockRow';
 import type { StockSummary } from './types';
 
-type StockListProps = { stocks: StockSummary[] };
+type StockListProps = { title: string; meta: string; stocks: StockSummary[] };
 
 const createStyles = makeStyles(({ colors, spacing }) => ({
   list: { flex: 1, backgroundColor: colors.background },
@@ -22,7 +22,7 @@ const withBottomSpace = (paddingBottom: number): ViewStyle => ({ paddingBottom }
 
 const keyExtractor = (stock: StockSummary) => stock.symbol;
 
-export function StockList({ stocks }: StockListProps) {
+export function StockList({ title, meta, stocks }: StockListProps) {
   const styles = useThemedStyles(createStyles);
   const bottomSpace = useTabBarSpace();
   const onToggleStar = useToggleStar();
@@ -45,7 +45,7 @@ export function StockList({ stocks }: StockListProps) {
   );
   const header = (
     <View style={styles.header}>
-      <SectionHeader title="US Stocks" meta={`${stocks.length} equities`} />
+      <SectionHeader title={title} meta={meta} />
     </View>
   );
 
