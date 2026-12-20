@@ -43,7 +43,16 @@ export const sizes = {
   messageIconCircle: 56, // state message icon circle: `w-14 h-14`
   messageIcon: 28, // icon inside the circle: `text-[28px]`
   buttonIcon: 18, // icon inside the Retry button: `text-[18px]`
+  skeletonAvatar: 24, // skeleton star circle: `w-6 h-6`
+  skeletonBarLg: 16, // skeleton symbol and price bars: `h-4`
+  skeletonBarSm: 12, // skeleton name and change bars: `h-3`
   border: 1, // hairline borders and dividers: Tailwind `border`
+} as const;
+
+// Not in the design file: Tailwind's default `animate-pulse` (used by the skeleton in code.html) fades to 0.5.
+// Approved by the project owner. Imported from this file, not from theme/index.
+export const opacity = {
+  skeletonPulseLow: 0.5,
 } as const;
 
 // Floating pill tab bar only (`shadow-md` in code.html, Tailwind's default value).
