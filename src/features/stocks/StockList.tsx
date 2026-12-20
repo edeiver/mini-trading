@@ -5,10 +5,11 @@ import { FlatList, type ListRenderItem, View, type ViewStyle } from 'react-nativ
 import { SectionHeader } from '../../components/SectionHeader';
 import { useTabBarSpace } from '../../components/FloatingTabBar';
 import { makeStyles, useThemedStyles } from '../../theme';
-import { StockRowView } from './StockRowView';
+import { useToggleStar } from '../watchlist/watchlistStore';
+import { StockRow } from './StockRow';
 import type { StockSummary } from './types';
 
-type StockListProps = { stocks: StockSummary[] };
+type StockListProps = { title: string; meta: string; stocks: StockSummary[] };
 
 const createStyles = makeStyles(({ colors, spacing }) => ({
   list: { flex: 1, backgroundColor: colors.background },
@@ -19,27 +20,24 @@ const createStyles = makeStyles(({ colors, spacing }) => ({
 // The tab bar space depends on the device inset, so this style is built at runtime.
 const withBottomSpace = (paddingBottom: number): ViewStyle => ({ paddingBottom });
 
-// Stars do nothing yet: the watchlist store arrives in step 17.
-const noopToggle = () => {};
-
 const keyExtractor = (stock: StockSummary) => stock.symbol;
 
-export function StockList({ stocks }: StockListProps) {
+export function StockList({ title, meta, stocks }: StockListProps) {
   const styles = useThemedStyles(createStyles);
   const bottomSpace = useTabBarSpace();
+  const onToggleStar = useToggleStar();
   const lastIndex = stocks.length - 1;
 
   const renderItem = useCallback<ListRenderItem<StockSummary>>(
     ({ item, index }) => (
-      <StockRowView
+      <StockRow
         stock={item}
         isFirst={index === 0}
         isLast={index === lastIndex}
-        isStarred={false}
-        onToggleStar={noopToggle}
+        onToggleStar={onToggleStar}
       />
     ),
-    [lastIndex],
+    [lastIndex, onToggleStar],
   );
   const contentStyle = useMemo(
     () => [styles.content, withBottomSpace(bottomSpace)],
@@ -47,7 +45,7 @@ export function StockList({ stocks }: StockListProps) {
   );
   const header = (
     <View style={styles.header}>
-      <SectionHeader title="US Stocks" meta={`${stocks.length} equities`} />
+      <SectionHeader title={title} meta={meta} />
     </View>
   );
 
