@@ -245,3 +245,44 @@ Note: I rejected the first plan once and approved the second with three changes.
 - Resetting a persisted store with `setState` also writes the reset to storage, so the round-trip test put the saved JSON back before rehydrating. The test was wrong, not the store.
 - A choice between a design button and the file limit: the empty screenshot has a "Browse Markets" button, but `StateMessage` hardcodes "Retry", so the button needed a sixth file and navigation. I asked, and the answer was no button (5 files). It is logged in decisions.md and goes to the README list.
 - The `code-reviewer` found no blockers in either step. Left for later: the loading and error branches are repeated in both screens and `withBottomSpace` exists in two files; the test mock types `status` as `string`; the hydration gate is repeated per screen (the stock detail will need it too).
+
+## 9. Socket client, live price store and live Markets list (steps 19, 20 and 21)
+
+    Goal: implement steps 19, 20 and 21: the socket client, the live price store with the connection, and the live prices in the Markets list.
+
+    Read first: CLAUDE.md, docs/plan.md steps 19 to 21 only, docs/decisions.md, docs/brief.md, the WS contract in docs/plan.md and server/src/ws.mjs (message shapes, errors, 1 KB limit), src/services/http.ts (how the base URL is built), src/features/stocks/ (StockList, StockRow, useStocks), src/features/watchlist/watchlistStore.ts (as a reference for store style), src/components/StatusBadge.tsx and AppHeader.tsx, src/theme/.
+
+    Scope:
+    - Do (step 19, socket client): a single WebSocket client for the whole app, with counted subscriptions per symbol (the socket subscribes on the first user of a symbol and unsubscribes on the last). Ticks arrive in batches. Reconnect with exponential backoff and jitter. Close the socket when the app goes to the background (AppState) and reopen it on return. The WS URL comes from the same host logic as the REST base URL; no fallback address. Plain WebSocket from React Native, no new package.
+    - Do (step 20, price store and connection): a store with the live price per symbol, and the connection state: syncing on the first connection only, live when connected, offline after a drop. On offline keep the last prices. Components read one symbol through a per-symbol selector.
+    - Do (step 21, live list): Markets rows show the live price and the day change from the store, falling back to the REST price until the first tick. Visible rows subscribe and unsubscribe through the counted subscriptions. The header badge shows the real connection state.
+    - Don't: the stock detail screen, the chart, the price flash animation, dark mode, any change to the server.
+
+    Rules:
+    - Never install, remove or upgrade a package without asking me first.
+    - Use the log-decision skill for the choice of one single socket with counted subscriptions. Stop and ask me for my reason in my own words before writing it.
+    - Check the installed React Native WebSocket types and the AppState docs in node_modules before using them; do not rely on memory.
+    - Timers and listeners must be cleaned up on unmount and on close. No state updates after unmount.
+    - If the offline badge needs colors that are not in the design or the theme, ask me; do not invent them.
+    - All values come from theme tokens. No loose colors, no literal sizes, no sed.
+    - Max 4 source files per step. Ask me before touching any file outside the plan.
+    - One commit per step, git add on explicit paths, no Co-Authored-By line. Stop after each step for my approval. Never auto mode.
+    - Run npm run check, then the code-reviewer subagent, before asking me to approve each step.
+
+    Done when:
+    - With the server running, Markets prices change about once a second and the day change follows them.
+    - The header badge shows syncing at first, live after connecting, and offline when I stop the server; prices stay on screen while offline.
+    - When the server comes back, the app reconnects by itself and the badge returns to live.
+    - Sending the app to the background closes the socket, and returning reopens it.
+    - Tests cover: counted subscriptions, batching, backoff schedule, the connection states, and that a row only re-renders when its own symbol changes.
+    - npm run check passes.
+
+    Propose the plan first and wait for my approval.
+
+Note: I rejected the first plan once and approved the second with changes. The flush window of 100 ms was approved. The offline badge needed no question: the design (`stock_list_error`) already uses the `error` tokens and the theme has them. Things we learned:
+- **A plan review caught a badge stuck on "Syncing".** The first plan only left `syncing` on the first successful open, so with the server down at launch the badge would say "Syncing" forever. I changed the rule: `syncing` only while an attempt is in flight, and a failed attempt goes to `offline` right away. After the code review I also wanted `disconnect()` (background) to go back to `syncing` and not stay on a stale `live`. Both are written in a comment in `socketClient.ts` and covered by tests (server down at launch, background → syncing, resume → live, resume with the server down → offline).
+- **Rows subscribe with an effect, not with viewability.** Each row subscribes in a `useEffect` on mount and unsubscribes on unmount. The counted subscriptions let Markets and Watchlist show the same symbol, and FlatList already unmounts rows that scroll away, so `onViewableItemsChanged` would only add a second mechanism.
+- **The size limits shaped the design.** `createSocketClient` went over the 80-line function limit twice, so the tick batcher, the symbol counter, the listeners and the subscribe messages moved to `messages.ts`. That made a fourth source file in step 19 (the limit), so nothing else could be added there.
+- **The disk filled up in the middle of step 19.** Commands could not start and the first review could not run anything. I stopped, told the user, and did not delete anything. After the space was freed, the review was run again.
+- **Per-symbol selectors again.** `usePrice(symbol)` reads `state.prices[symbol]` (a number), so a tick for another symbol does not re-render the row. A render counter on a mocked `StockRowView` proves it, as in step 17.
+- The `code-reviewer` found no blockers. It asked for a test of `AppHeader` (so nobody hardcodes the status again) and I added it.
