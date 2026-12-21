@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, render } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { usePriceStore } from '../live/priceStore';
 import { socketClient } from '../live/socketClient';
@@ -10,6 +10,9 @@ import type { StockSummary } from './types';
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
 const mockRendered = jest.fn<(symbol: string, isStarred: boolean, priceCents: number) => void>();
 
@@ -39,6 +42,21 @@ describe('StockRow', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it('opens the detail of its symbol when pressed', async () => {
+    await render(<StockRow stock={stock('AAPL')} isFirst isLast onToggleStar={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'AAPL, AAPL, $100.00' }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/stock/[symbol]', params: { symbol: 'AAPL' } });
+  });
+
+  it('lets a screen reader toggle the star with a custom action', async () => {
+    const onToggleStar = jest.fn();
+    await render(<StockRow stock={stock('AAPL')} isFirst isLast onToggleStar={onToggleStar} />);
+    await fireEvent(screen.getByRole('button'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'toggleStar' },
+    });
+    expect(onToggleStar).toHaveBeenCalledWith('AAPL');
   });
 
   it('shows the REST price until the first tick, then the live price', async () => {

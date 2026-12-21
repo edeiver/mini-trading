@@ -55,6 +55,16 @@ export const opacity = {
   skeletonPulseLow: 0.5,
 } as const;
 
+// Detail chart, read from stock_detail/code.html (the `price-chart` svg). Not in the design file.
+// Imported from this file, not from theme/index.
+export const chart = {
+  strokeWidth: 2.5, // line: `stroke-width="2.5"`
+  dotRadius: 4, // end dot: `r="4"`
+  areaOpacity: 0.08, // light fill under the line: `fill-opacity="0.08"`
+  gridDash: [3, 3], // dashed gridlines: `stroke-dasharray="3 3"`
+  gridFractions: [0.2, 0.5, 0.8], // gridlines at y 28, 70 and 112 of the 140 high viewBox
+} as const;
+
 // Floating pill tab bar only (`shadow-md` in code.html, Tailwind's default value).
 export const shadow = {
   floating: '0px 4px 6px -1px rgba(0, 0, 0, 0.1), 0px 2px 4px -2px rgba(0, 0, 0, 0.1)',

@@ -5,6 +5,7 @@ import {
   formatMarketCap,
   formatPercent,
   formatPrice,
+  formatSignedPrice,
   INVALID,
 } from './money';
 
@@ -28,6 +29,24 @@ describe('formatPrice', () => {
 
   it.each(invalid)('returns the placeholder for %p', (value) => {
     expect(formatPrice(value)).toBe(INVALID);
+  });
+});
+
+describe('formatSignedPrice', () => {
+  it.each([
+    [351, '+$3.51'],
+    [-351, '-$3.51'],
+    [0, '$0.00'],
+    [-0, '$0.00'],
+    [5, '+$0.05'],
+    [-5, '-$0.05'],
+    [123456789, '+$1,234,567.89'],
+  ])('formats %p as %p', (cents, text) => {
+    expect(formatSignedPrice(cents)).toBe(text);
+  });
+
+  it.each(invalid)('returns the placeholder for %p', (value) => {
+    expect(formatSignedPrice(value)).toBe(INVALID);
   });
 });
 

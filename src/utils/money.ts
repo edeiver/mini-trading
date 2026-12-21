@@ -41,6 +41,12 @@ export function formatPrice(cents: number): string {
   return `${sign}$${toDecimal(Math.abs(cents), 2)}`;
 }
 
+// A change in cents with its sign: 351 -> "+$3.51", -351 -> "-$3.51", 0 -> "$0.00".
+export function formatSignedPrice(cents: number): string {
+  if (!Number.isSafeInteger(cents)) return INVALID;
+  return `${signOf(cents)}${formatPrice(Math.abs(cents))}`;
+}
+
 // Basis points: 184 -> "+1.84%", -62 -> "-0.62%", 0 -> "0.00%".
 export function formatPercent(basisPoints: number): string {
   if (!Number.isSafeInteger(basisPoints)) return INVALID;
