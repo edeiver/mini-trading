@@ -1,5 +1,19 @@
 # Mini Trading App — implementation plan
 
+## Status at delivery
+This file is the original plan, kept as written. It was not updated while building, so where it disagrees with the code, the code is right.
+
+- **Done:** steps 1 to 26 and step 29 (README).
+- **Not done:** step 27 (stats grid), step 28 (price flash) and step 30 (dark mode). The full list of what was not done or not tested is in the README, section "1. Not done and not tested".
+
+Deviations from this plan:
+- `useStockHistory` has no per-period cache, so going back to a period fetches it again. The mentions of a cache in this file (revision 2, the architecture notes, the testing section and the "done when" of steps 25 and 26) did not happen.
+- The "Browse Markets" button on the empty Watchlist was not built (step 18). See `docs/decisions.md`.
+- The component is `StateMessage` (`src/components/StateMessage.tsx`), not `MessageState`.
+- `useLiveSubscription` is exported from `src/features/live/useDisplayPrice.ts`, not from its own file. The socket client has an extra file, `src/features/live/messages.ts`, that this plan does not list.
+- `src/services/http.ts` has no `EXPO_PUBLIC_API_URL` override and no request timeout, and `src/services/config.ts` was never created. The base URL comes only from `Constants.expoConfig.hostUri`, with port 3000.
+- Android on a real device was not tested.
+
 ## Context
 Take-home for a trading app: a stock list with live socket prices, a stock detail with a live price and a chart by period (1D/1W/1M/1Y), and a starred watchlist that shows up across the app. The repo already has the AI setup (CLAUDE.md, ESLint size limits, a file-size hook, the code-reviewer agent and skills) and a blank Expo SDK 58 app (`src/app/_layout.tsx`, `src/app/index.tsx`). It is sized so every step touches ≤ 4 files and leaves the app running.
 
