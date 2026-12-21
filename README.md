@@ -40,7 +40,6 @@ Read this first. These are the gaps, not hidden in the code.
 **Tooling**
 
 - `npm audit` reports 25 moderate vulnerabilities, all in the dependency tree of Expo, Jest and `react-native-svg` (23 of them also without dev dependencies). I did not run `npm audit fix` on purpose, because it can change versions Expo pins. The server reports 0.
-- `npm run lint` passes with 1 warning (an unused import in `src/features/stocks/StockDetailPeriods.test.tsx`).
 - ESLint is on version 9. A warning about an unsupported ESLint version may appear with some `eslint-config-expo` releases. I did not see it in the last run.
 - Prettier has no config in the repo. Only `.vscode/settings.json` runs fix-on-save with ESLint.
 - The file-size hook does not catch files created from the shell (it only runs after the Edit, Write and MultiEdit tools).
