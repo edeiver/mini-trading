@@ -48,3 +48,9 @@ Each entry: decision → options considered → why → trade-off.
 - **Options considered:** one socket for the whole app with counted subscriptions; one socket per screen; one socket per symbol.
 - **Why:** one socket per screen costs battery and data, and the server would send the same prices several times. With a count, Markets and Watchlist can show the same symbol at the same time, and the server only hears "I no longer need it" when the last row is gone.
 - **Trade-off:** I have to write and test the counting and the reconnection logic myself (backoff, resubscribing, background handling) instead of getting them from a library.
+
+## Chart: SVG with react-native-svg and our own math, not a chart library
+- **Decision:** the detail chart is drawn with `react-native-svg` and our own pure functions (`src/utils/chartPath.ts` for the coordinates and paths, `src/features/stocks/PriceChart.tsx` for the drawing). No chart library is installed.
+- **Options considered:** `react-native-svg` with our own functions; a chart library (for example Victory Native or react-native-chart-kit); drawing with Skia.
+- **Why:** one dependency fewer, and I control exactly how the chart is drawn. The math is plain functions, so I can test it with pure unit tests, including the edge cases (empty, one point, flat series).
+- **Trade-off:** I have to write and test the coordinate math and the edge cases myself, and I get nothing ready-made, such as gestures or animations.

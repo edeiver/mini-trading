@@ -1,15 +1,15 @@
 // Stock detail route: header with back and star, then loading, error, not found or the stock.
 import { useCanGoBack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { StateMessage } from '../../components/StateMessage';
 import { useConnectionStatus } from '../../features/live/priceStore';
 import { useDisplayPrice, useLiveSubscription } from '../../features/live/useDisplayPrice';
 import { DetailHeader } from '../../features/stocks/DetailHeader';
-import { PriceChart } from '../../features/stocks/PriceChart';
+import { ChartCard } from '../../features/stocks/ChartCard';
 import { PriceHeader } from '../../features/stocks/PriceHeader';
-import type { StockDetail as StockDetailData } from '../../features/stocks/types';
+import type { Period, StockDetail as StockDetailData } from '../../features/stocks/types';
 import { useStockHistory } from '../../features/stocks/useStockHistory';
 import { useStockDetail } from '../../features/stocks/useStockDetail';
 import { useIsStarred, useToggleStar } from '../../features/watchlist/watchlistStore';
@@ -21,10 +21,20 @@ const createStyles = makeStyles(({ colors, spacing }) => ({
   content: { gap: spacing.gutterXl, paddingHorizontal: spacing.pageMargin, paddingTop: spacing.gutterXl },
 }));
 
-// The 1D chart for now. Loading, error and the period selector come in the next step.
+// Owns the selected period and loads its history. A new period drops the old points at once.
 function HistoryChart({ symbol }: { symbol: string }) {
-  const { status, points } = useStockHistory(symbol, '1D');
-  return status === 'success' ? <PriceChart points={points} /> : null;
+  const [period, setPeriod] = useState<Period>('1D');
+  const { status, points, retry } = useStockHistory(symbol, period);
+
+  return (
+    <ChartCard
+      period={period}
+      onPeriodChange={setPeriod}
+      status={status}
+      points={points}
+      onRetry={retry}
+    />
+  );
 }
 
 // Joins the loaded stock to the live feed: keeps its symbol subscribed and shows the live price
