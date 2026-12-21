@@ -286,3 +286,50 @@ Note: I rejected the first plan once and approved the second with changes. The f
 - **The disk filled up in the middle of step 19.** Commands could not start and the first review could not run anything. I stopped, told the user, and did not delete anything. After the space was freed, the review was run again.
 - **Per-symbol selectors again.** `usePrice(symbol)` reads `state.prices[symbol]` (a number), so a tick for another symbol does not re-render the row. A render counter on a mocked `StockRowView` proves it, as in step 17.
 - The `code-reviewer` found no blockers. It asked for a test of `AppHeader` (so nobody hardcodes the status again) and I added it.
+
+## 10. Stock detail, live price, chart and periods (steps 22 to 26)
+
+    Goal: implement steps 22 to 26: the stock detail screen with the live price, and the historical chart with period selector.
+
+    Read first: CLAUDE.md, docs/plan.md steps 22 to 26 only, docs/decisions.md, docs/brief.md, docs/design/screenshots (stock detail screens and chart states), the history endpoint contract in docs/plan.md and server/src/http.ts or server/src/http.mjs (periods 1D, 1W, 1M, 1Y, points shape), src/features/stocks/ (api.ts, StockRow, StockList), src/features/live/ (useDisplayPrice, priceStore), src/hooks/useRequest.ts, src/components/ (StateMessage, StatePage, Skeleton, StarButton), src/utils/money.ts, src/theme/.
+
+    Current branch is feat/app-detail, created from an updated main.
+
+    Scope:
+    - Step 22: detail route (Expo Router, dynamic by symbol). Tapping a row in Markets or Watchlist opens it. Header with back, the symbol and name, and the same star as the list (reads the watchlist store). States: loading, error with Retry, not found. Data from fetchStockDetail through useRequest.
+    - Step 23: live price header on the detail screen: big live price and the day change, using the same live subscription and fallback to the REST price as the list rows. The connection badge is the same as elsewhere.
+    - Step 24: chart math as pure, tested functions: map history points (t, priceCents) to SVG coordinates and build the line path for a given width and height. Handle empty, one point, and flat series without dividing by zero. Prices stay in integer cents.
+    - Step 25: chart component with react-native-svg (already installed), no chart library. Line and a light area, color from the theme (up or down by period change). Size from the layout, not fixed numbers.
+    - Step 26: period selector (1D, 1W, 1M, 1Y) with accessible state, fetchStockHistory through useRequest with AbortSignal, and chart states: loading, error with Retry, empty. Changing period must not show stale data from the previous period.
+    - Don't: the stats grid, the price flash animation, dark mode, any server change, any new package.
+
+    Rules:
+    - Never install, remove or upgrade a package without asking me first.
+    - Use log-decision once, for "SVG chart with react-native-svg instead of a chart library". Stop and ask me for my reason in my own words before writing it.
+    - Check installed expo-router and react-native-svg types in node_modules before using them; do not rely on memory.
+    - Edit only with the Edit tool. No sed, no node scripts.
+    - All values come from theme tokens. No loose colors, no literal sizes. If a token or color is missing in the design, ask me.
+    - Max 4 source files per step. Ask me before touching any file outside the plan.
+    - Timers, listeners and requests are cleaned up on unmount. No state updates after unmount.
+    - One commit per step, git add on explicit paths, no Co-Authored-By line. Stop after each step for my approval. Never auto mode.
+    - Run npm run check, then the code-reviewer subagent, before asking me to approve each step.
+
+    Done when:
+    - Tapping a stock opens its detail; back returns to the list.
+    - The big price updates live about once a second, with the day change; star works and matches the list.
+    - The chart shows the selected period; switching periods updates it, with loading and error states and no stale data.
+    - Works in iPhone SE and a large iPhone; no overlap with safe areas.
+    - Tests cover: chart math (empty, one point, flat series, normal), period switching without stale data, detail states.
+    - npm run check passes.
+
+    Propose the plan first and wait for my approval.
+
+Note: the plan was approved once, after four questions I asked before writing it. The prompt was already scoped to fit the time (no stats grid, no flash, no dark mode, no server change), and the questions cut it further. Things we learned:
+
+- **A plan scoped to fit the time.** The prompt listed what not to build, and the plan added to that. The per-period history cache that `docs/plan.md` listed for step 25 was dropped after I asked: the brief only needs "no stale data", and `useRequest` already gives that. The cache goes to the README "Not done / next steps". The same questions settled the 4-file limit for step 22 (wrap the row in `StockRow`, so `StockRowView` stays untouched), the chart tokens (read from `code.html` and added to `tokens.ts`, as `opacity` already is) and `formatSignedPrice` in `money.ts`. Asking before the plan was cheaper than finding a missing token in the middle of a step.
+- **Tests for stale responses when switching periods.** `StockDetailPeriods.test.tsx` runs the real `useStockHistory` against a server that the test controls by hand (one pending promise per request). It checks that after 1D → 1W the screen shows loading and never the 1D points, that the old request is aborted, that a late 1D answer is ignored, that Retry asks again for the current period only, and that an empty period shows the empty state. The reason it works is in `useRequest`: it drops the old result during render when the inputs change, and ignores any answer whose request was aborted.
+- **The reviewer caught a real bug in step 22.** An empty route param made `useStockDetail('')` request `/stocks/`, which is the list route, and treat the answer as a stock. It now answers "not found" without a request, with a test.
+- **The row is one element for a screen reader.** Making the row pressable hides the star inside it from VoiceOver, so the star became a custom accessibility action ("Add to watchlist" / "Remove from watchlist") with a test.
+- **Check the installed test library too.** The first chart tests used `UNSAFE_getAllByType`, which Testing Library 14 does not have. The native SVG nodes (`RNSVGPath`, `RNSVGCircle`) are found by walking `toJSON()`, and colors are compared with `processColor`.
+- **`log-decision` worked as written.** I explained the decision, you gave the reason in your own words, I wrote the English text, showed it, and saved it in the commit of step 26.
+- **Known limit:** the detail screen has no scroll. The stats grid (step 27) may need a `ScrollView` on iPhone SE.
