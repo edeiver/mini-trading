@@ -10,6 +10,7 @@ import { socketClient } from '../live/socketClient';
 import { useWatchlistStore } from '../watchlist/watchlistStore';
 import type { StockDetail as StockDetailData } from './types';
 import type { UseStockDetailResult } from './useStockDetail';
+import type { UseStockHistoryResult } from './useStockHistory';
 
 const mockUseStockDetail = jest.fn<(symbol: string) => UseStockDetailResult>();
 const mockBack = jest.fn();
@@ -18,6 +19,8 @@ let mockCanGoBack = true;
 let mockParam: string | string[] | undefined = 'aapl';
 
 jest.mock('./useStockDetail', () => ({ useStockDetail: (symbol: string) => mockUseStockDetail(symbol) }));
+const mockHistory = jest.fn<() => UseStockHistoryResult>();
+jest.mock('./useStockHistory', () => ({ useStockHistory: () => mockHistory() }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: mockBack, replace: mockReplace }),
   useCanGoBack: () => mockCanGoBack,
@@ -57,10 +60,31 @@ describe('Stock detail screen', () => {
     mockParam = 'aapl';
     useWatchlistStore.setState({ starred: {}, hydrated: true });
     usePriceStore.setState({ prices: {}, status: 'syncing' });
+    mockHistory.mockReturnValue({ status: 'loading', points: [], retry: jest.fn() });
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it('shows the chart once the history has loaded', async () => {
+    mockHistory.mockReturnValue({
+      status: 'success',
+      points: [
+        { t: 0, priceCents: 100 },
+        { t: 10, priceCents: 200 },
+      ],
+      retry: jest.fn(),
+    });
+    show('success', apple);
+    await render(<StockDetail />);
+    expect(screen.getByLabelText('Price chart')).toBeOnTheScreen();
+  });
+
+  it('shows no chart while the history loads', async () => {
+    show('success', apple);
+    await render(<StockDetail />);
+    expect(screen.queryByLabelText('Price chart')).toBeNull();
   });
 
   it('shows the REST price, then the live price after a tick, and keeps it offline', async () => {

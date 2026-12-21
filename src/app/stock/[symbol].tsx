@@ -7,8 +7,10 @@ import { StateMessage } from '../../components/StateMessage';
 import { useConnectionStatus } from '../../features/live/priceStore';
 import { useDisplayPrice, useLiveSubscription } from '../../features/live/useDisplayPrice';
 import { DetailHeader } from '../../features/stocks/DetailHeader';
+import { PriceChart } from '../../features/stocks/PriceChart';
 import { PriceHeader } from '../../features/stocks/PriceHeader';
 import type { StockDetail as StockDetailData } from '../../features/stocks/types';
+import { useStockHistory } from '../../features/stocks/useStockHistory';
 import { useStockDetail } from '../../features/stocks/useStockDetail';
 import { useIsStarred, useToggleStar } from '../../features/watchlist/watchlistStore';
 import { makeStyles, useTheme, useThemedStyles } from '../../theme';
@@ -16,8 +18,14 @@ import { makeStyles, useTheme, useThemedStyles } from '../../theme';
 const createStyles = makeStyles(({ colors, spacing }) => ({
   page: { flex: 1, backgroundColor: colors.background },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  content: { paddingHorizontal: spacing.pageMargin, paddingTop: spacing.gutterXl },
+  content: { gap: spacing.gutterXl, paddingHorizontal: spacing.pageMargin, paddingTop: spacing.gutterXl },
 }));
+
+// The 1D chart for now. Loading, error and the period selector come in the next step.
+function HistoryChart({ symbol }: { symbol: string }) {
+  const { status, points } = useStockHistory(symbol, '1D');
+  return status === 'success' ? <PriceChart points={points} /> : null;
+}
 
 // Joins the loaded stock to the live feed: keeps its symbol subscribed and shows the live price
 // (the REST price until the first tick), like the list rows.
@@ -72,6 +80,7 @@ export default function StockDetail() {
       {stock ? (
         <View style={styles.content}>
           <LivePriceHeader stock={stock} />
+          <HistoryChart symbol={stock.symbol} />
         </View>
       ) : null}
       {status === 'error' ? (
