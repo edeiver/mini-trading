@@ -1,10 +1,12 @@
 // Tests the detail route screen. It lives here and not in src/app, because every file in src/app is a route.
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render as renderUi, screen } from '@testing-library/react-native';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { act, fireEvent, render as renderUi, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import StockDetail from '../../app/stock/[symbol]';
+import { usePriceStore } from '../live/priceStore';
+import { socketClient } from '../live/socketClient';
 import { useWatchlistStore } from '../watchlist/watchlistStore';
 import type { StockDetail as StockDetailData } from './types';
 import type { UseStockDetailResult } from './useStockDetail';
@@ -54,6 +56,37 @@ describe('Stock detail screen', () => {
     mockCanGoBack = true;
     mockParam = 'aapl';
     useWatchlistStore.setState({ starred: {}, hydrated: true });
+    usePriceStore.setState({ prices: {}, status: 'syncing' });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('shows the REST price, then the live price after a tick, and keeps it offline', async () => {
+    const release = jest.fn();
+    const subscribe = jest.spyOn(socketClient, 'subscribe').mockReturnValue(release);
+    show('success', apple);
+    const { unmount } = await render(<StockDetail />);
+    expect(subscribe).toHaveBeenCalledWith('AAPL');
+    expect(screen.getByText('$194.28')).toBeOnTheScreen();
+    expect(screen.getByText('+$3.51 (+1.84%)')).toBeOnTheScreen();
+    expect(screen.getByText('Syncing')).toBeOnTheScreen();
+
+    await act(async () => {
+      usePriceStore.getState().applyBatch([{ symbol: 'AAPL', priceCents: 19000, t: 1 }]);
+      usePriceStore.setState({ status: 'live' });
+    });
+    expect(screen.getByText('$190.00')).toBeOnTheScreen();
+    expect(screen.getByText('-$0.77 (-0.40%)')).toBeOnTheScreen();
+    expect(screen.getByText('Live')).toBeOnTheScreen();
+
+    await act(async () => usePriceStore.setState({ status: 'offline' }));
+    expect(screen.getByText('$190.00')).toBeOnTheScreen();
+    expect(screen.getByText('Offline')).toBeOnTheScreen();
+
+    await unmount();
+    expect(release).toHaveBeenCalledTimes(1);
   });
 
   it('asks for the symbol in upper case and shows it in the header', async () => {

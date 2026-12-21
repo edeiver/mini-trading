@@ -4,15 +4,37 @@ import { useCallback } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { StateMessage } from '../../components/StateMessage';
+import { useConnectionStatus } from '../../features/live/priceStore';
+import { useDisplayPrice, useLiveSubscription } from '../../features/live/useDisplayPrice';
 import { DetailHeader } from '../../features/stocks/DetailHeader';
+import { PriceHeader } from '../../features/stocks/PriceHeader';
+import type { StockDetail as StockDetailData } from '../../features/stocks/types';
 import { useStockDetail } from '../../features/stocks/useStockDetail';
 import { useIsStarred, useToggleStar } from '../../features/watchlist/watchlistStore';
 import { makeStyles, useTheme, useThemedStyles } from '../../theme';
 
-const createStyles = makeStyles(({ colors }) => ({
+const createStyles = makeStyles(({ colors, spacing }) => ({
   page: { flex: 1, backgroundColor: colors.background },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: spacing.pageMargin, paddingTop: spacing.gutterXl },
 }));
+
+// Joins the loaded stock to the live feed: keeps its symbol subscribed and shows the live price
+// (the REST price until the first tick), like the list rows.
+function LivePriceHeader({ stock }: { stock: StockDetailData }) {
+  useLiveSubscription(stock.symbol);
+  const priceCents = useDisplayPrice(stock.symbol, stock.priceCents);
+  const status = useConnectionStatus();
+
+  return (
+    <PriceHeader
+      exchange={stock.exchange}
+      priceCents={priceCents}
+      prevCloseCents={stock.prevCloseCents}
+      status={status}
+    />
+  );
+}
 
 // A route param is a string, or a list when the URL repeats it.
 const readSymbol = (value: string | string[] | undefined): string =>
@@ -45,6 +67,11 @@ export default function StockDetail() {
       {status === 'loading' ? (
         <View style={styles.loading}>
           <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Loading" />
+        </View>
+      ) : null}
+      {stock ? (
+        <View style={styles.content}>
+          <LivePriceHeader stock={stock} />
         </View>
       ) : null}
       {status === 'error' ? (
